@@ -4,17 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rekap & Pelaporan Analisis Gamas Feeder - Area 3</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- SheetJS untuk Import/Export Excel (.xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
-    
-    /* Mode Cetak / Save as PDF untuk Slide 16:9 */
     @media print {
       body * { visibility: hidden; }
       #slidePrintArea, #slidePrintArea * { visibility: visible; }
@@ -49,10 +44,10 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <!-- Status Koneksi Google Sheets -->
-        <div id="syncBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700">
+        <!-- Indikator Status Sinkronisasi Cloud -->
+        <div id="syncBadge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700">
           <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-          <span id="syncText">Mode Lokal (Belum Sync)</span>
+          <span id="syncText">Menghubungkan G-Sheet...</span>
         </div>
 
         <!-- Role Switcher -->
@@ -61,14 +56,9 @@
           <option value="viewer">Role: Viewer (Read-Only)</option>
         </select>
 
-        <!-- Tombol Pengaturan API -->
-        <button onclick="openConfigModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i> Setup G-Sheet
-        </button>
-
-        <!-- Tombol Refresh Data -->
-        <button onclick="fetchFromGoogleSheet()" title="Tarik data terbaru dari Google Sheets" class="bg-sky-600 hover:bg-sky-500 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow">
-          <i id="refreshIcon" class="fa-solid fa-rotate"></i> Sync
+        <!-- Tombol Refresh / Tarik Data Terbaru -->
+        <button onclick="fetchFromGoogleSheet()" title="Refresh & Sinkronkan Data dari Google Sheets" class="bg-sky-600 hover:bg-sky-500 text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow">
+          <i id="refreshIcon" class="fa-solid fa-rotate"></i> Refresh Data
         </button>
       </div>
     </div>
@@ -76,6 +66,15 @@
 
   <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Banner Alert jika URL belum diisi di kode atau gagal koneksi -->
+    <div id="errorBanner" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl shadow-xs flex items-start gap-3">
+      <i class="fa-solid fa-circle-exclamation text-red-600 mt-0.5 text-base"></i>
+      <div class="text-xs text-red-800 space-y-1">
+        <p class="font-bold text-sm">Perhatian Koneksi Database Google Sheets</p>
+        <p id="errorDetailText">URL API belum tertanam atau akses Web App belum dibuka untuk "Anyone".</p>
+      </div>
+    </div>
 
     <!-- KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -152,18 +151,15 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Import Excel -->
         <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition shadow-sm">
           <i class="fa-solid fa-file-excel"></i> Import .XLSX
           <input type="file" accept=".xlsx,.xls" onchange="importExcel(event)" class="hidden" />
         </label>
 
-        <!-- Export Excel -->
         <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition shadow-sm">
           <i class="fa-solid fa-download"></i> Export .XLSX
         </button>
 
-        <!-- Tambah Incident -->
         <button id="btnAddIncident" onclick="openFormModal()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 transition shadow-sm">
           <i class="fa-solid fa-plus"></i> Input Incident Baru
         </button>
@@ -184,16 +180,14 @@
               <th class="py-3 px-4 text-center">Slide & Aksi</th>
             </tr>
           </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
-            <!-- Diisi dinamis oleh JS -->
-          </tbody>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm"></tbody>
         </table>
       </div>
     </section>
 
   </main>
 
-  <!-- MODAL 1: FORM INPUT / EDIT INCIDENT (Poin a - i) -->
+  <!-- MODAL 1: FORM INPUT / EDIT INCIDENT -->
   <div id="formModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[92vh] overflow-y-auto border border-slate-200">
       <div class="sticky top-0 bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
@@ -206,7 +200,6 @@
       <form id="incidentForm" onsubmit="saveIncident(event)" class="p-6 space-y-5 text-sm">
         <input type="hidden" id="editId" />
 
-        <!-- Poin a & b -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">a. Nomor Tiket <span class="text-red-500">*</span></label>
@@ -235,7 +228,6 @@
           </div>
         </div>
 
-        <!-- Poin c & d -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">c. Waktu Mulai Incident <span class="text-red-500">*</span></label>
@@ -253,7 +245,6 @@
           </div>
         </div>
 
-        <!-- Poin e & f -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">e. List Perangkat Terdampak <span class="text-red-500">*</span></label>
@@ -265,7 +256,6 @@
           </div>
         </div>
 
-        <!-- Poin g & h -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">g. Kronologis Incident <span class="text-red-500">*</span></label>
@@ -277,7 +267,6 @@
           </div>
         </div>
 
-        <!-- Poin i: OFI / ATBT / SN -->
         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
           <div class="flex items-center justify-between mb-2">
             <label class="font-semibold text-slate-700">i. OFI / ATBT / SN (Item — UIC — Due Date)</label>
@@ -285,9 +274,7 @@
               <i class="fa-solid fa-plus"></i> Tambah Item Action
             </button>
           </div>
-          <div id="ofiContainer" class="space-y-2">
-            <!-- Baris dinamis OFI -->
-          </div>
+          <div id="ofiContainer" class="space-y-2"></div>
         </div>
 
         <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
@@ -315,10 +302,8 @@
         </div>
       </div>
 
-      <!-- Area Slide 16:9 -->
       <div id="slidePrintArea" class="p-6 bg-white">
         <div class="border-2 border-slate-800 rounded-xl overflow-hidden shadow-sm">
-          <!-- Header Slide -->
           <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-red-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-300">
@@ -340,9 +325,7 @@
             </div>
           </div>
 
-          <!-- Body Slide Grid -->
           <div class="p-5 grid grid-cols-1 md:grid-cols-12 gap-4 text-xs bg-slate-50">
-            <!-- Kolom Kiri (4 cols): Perangkat, Layanan, RCA -->
             <div class="md:col-span-4 space-y-3">
               <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
                 <h4 class="font-bold text-slate-800 uppercase border-b border-slate-200 pb-1.5 mb-2 flex items-center gap-1.5">
@@ -366,7 +349,6 @@
               </div>
             </div>
 
-            <!-- Kolom Kanan (8 cols): Kronologis & Tabel OFI -->
             <div class="md:col-span-8 space-y-3 flex flex-col justify-between">
               <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
                 <h4 class="font-bold text-slate-800 uppercase border-b border-slate-200 pb-1.5 mb-2 flex items-center gap-1.5">
@@ -388,61 +370,34 @@
                       <th class="py-1.5 px-2.5 border border-slate-300 w-28 text-center">Due Date</th>
                     </tr>
                   </thead>
-                  <tbody id="sOfiTableBody" class="text-slate-700 text-[11px]">
-                  </tbody>
+                  <tbody id="sOfiTableBody" class="text-slate-700 text-[11px]"></tbody>
                 </table>
               </div>
             </div>
           </div>
 
-          <!-- Footer Slide -->
           <div class="bg-slate-100 px-6 py-2 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-500">
             <span>Mandatory Analysis — Customer Experience & KPI Performansi Area 3</span>
-            <span id="sPrintDate">Dicetak otomatis oleh Sistem Rekap Gamas Area 3</span>
+            <span>Dicetak otomatis oleh Sistem Rekap Gamas Area 3</span>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: PENGATURAN GOOGLE APPS SCRIPT URL -->
-  <div id="configModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-link text-sky-600"></i> Hubungkan ke Google Sheets
-        </h3>
-        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Tempelkan <b>URL Web App Google Apps Script</b> (berakhiran <code>/exec</code>) di bawah ini agar aplikasi di GitHub Pages tersinkronisasi penuh dengan Google Sheets Anda.
-      </p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Apps Script</label>
-        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycbw44twxGfVCbwP64rxZFpx1fWh17qGgUq1hycI5p3eSVeHEeJUW-dPujlFazSV_PnHt6g/exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:border-sky-500 focus:outline-none" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeConfigModal()" class="px-4 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50">Tutup</button>
-        <button onclick="saveGasUrl()" class="px-4 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg">Simpan & Hubungkan</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // ==========================================
-    // STATE & KONFIGURASI
-    // ==========================================
-    const STORAGE_KEY = 'gamas_area3_data_v1';
-    const GAS_URL_KEY = 'gamas_area3_gas_url';
-    const SLA_LIMIT_MINUTES = 240; // 4 Jam (Standar SLA Feeder)
+    // =========================================================================
+    // KONFIGURASI API GOOGLE APPS SCRIPT (TERTANAM PERMANEN)
+    // Ganti teks di bawah ini dengan URL Web App Anda yang berakhiran /exec
+    // =========================================================================
+    const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbywTOHvhpU1ybdXkftOBwedqay4JLTpbV7144Rqqzzh4_ntV_9CdTaV-O4hfT0ZiGvorw/exec';
 
-    // Masukkan URL Apps Script default di sini jika ingin langsung tertanam permanen di GitHub:
-    const DEFAULT_GAS_URL = ''; 
+    const STORAGE_KEY = 'gamas_area3_data_v1';
+    const SLA_LIMIT_MINUTES = 240; // 4 Jam
 
     let incidents = [];
     let currentRole = 'admin';
 
-    // Data Contoh Awal (jika localStorage & GSheet masih kosong)
     const sampleData = [
       {
         id: 'INC-17326001',
@@ -464,48 +419,96 @@
       }
     ];
 
-    // ==========================================
-    // INISIALISASI APLIKASI
-    // ==========================================
+    // Otomatis dijalankan begitu halaman dibuka
     window.addEventListener('DOMContentLoaded', () => {
-      const savedUrl = localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
-      if (savedUrl) {
-        localStorage.setItem(GAS_URL_KEY, savedUrl);
-        fetchFromGoogleSheet();
-      } else {
-        const localData = localStorage.getItem(STORAGE_KEY);
-        incidents = localData ? JSON.parse(localData) : sampleData;
-        saveLocal();
-        renderTable();
-      }
+      fetchFromGoogleSheet();
     });
 
     function getGasUrl() {
-      return localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
+      return (EMBEDDED_GAS_URL || '').trim();
     }
 
     function saveLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(incidents));
     }
 
-    function updateSyncStatus(state, text) {
+    function updateSyncStatus(state, text, detailError = '') {
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncText');
+      const banner = document.getElementById('errorBanner');
+      const detail = document.getElementById('errorDetailText');
+
       label.textContent = text;
       dot.className = 'w-2.5 h-2.5 rounded-full ';
-      if (state === 'connected') dot.className += 'bg-emerald-400';
-      else if (state === 'syncing') dot.className += 'bg-sky-400 animate-ping';
-      else if (state === 'error') dot.className += 'bg-red-500';
-      else dot.className += 'bg-amber-400';
+
+      if (state === 'connected') {
+        dot.className += 'bg-emerald-400';
+        banner.classList.add('hidden');
+      } else if (state === 'syncing') {
+        dot.className += 'bg-sky-400 animate-ping';
+      } else if (state === 'error') {
+        dot.className += 'bg-red-500';
+        banner.classList.remove('hidden');
+        if (detailError) detail.textContent = detailError;
+      } else {
+        dot.className += 'bg-amber-400';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function validateGasUrlFormat(url) {
+      if (!url || url === 'https://script.google.com/macros/s/AKfycbywTOHvhpU1ybdXkftOBwedqay4JLTpbV7144Rqqzzh4_ntV_9CdTaV-O4hfT0ZiGvorw/exec') {
+        return { valid: false, msg: 'URL API belum ditanam pada variabel EMBEDDED_GAS_URL di dalam kode index.html.' };
+      }
+      if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+        return { valid: false, msg: 'Format URL tidak valid. Pastikan menggunakan URL Web App Apps Script yang berakhiran /exec.' };
+      }
+      return { valid: true };
+    }
+
+    // Fallback JSONP untuk menembus kebijakan CORS browser saat GET data
+    function fetchViaJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error('Timeout: Google Apps Script tidak merespons. Pastikan akses Web App diset ke "Anyone / Siapa saja".'));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(response) {
+          cleanup();
+          resolve(response);
+        };
+
+        script.onerror = function() {
+          cleanup();
+          reject(new Error('Akses ditolak oleh Google Apps Script. Pastikan deployment diset "Who has access: Anyone".'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
     }
 
     // ==========================================
-    // SINKRONISASI GOOGLE SHEETS (GET & POST)
+    // SINKRONISASI OTOMATIS GOOGLE SHEETS
     // ==========================================
     async function fetchFromGoogleSheet() {
       const url = getGasUrl();
-      if (!url) {
-        updateSyncStatus('local', 'Mode Lokal (Belum Setup URL)');
+      const check = validateGasUrlFormat(url);
+
+      if (!check.valid) {
+        updateSyncStatus('error', 'URL API Belum Ditanam', check.msg);
+        const localData = localStorage.getItem(STORAGE_KEY);
+        incidents = localData ? JSON.parse(localData) : sampleData;
         renderTable();
         return;
       }
@@ -515,21 +518,30 @@
       updateSyncStatus('syncing', 'Menyinkronkan...');
 
       try {
-        const res = await fetch(url);
-        const json = await res.json();
-        if (json.status === 'success') {
+        let json;
+        try {
+          const res = await fetch(`${url}?_t=${Date.now()}`, {
+            method: 'GET',
+            redirect: 'follow'
+          });
+          json = await res.json();
+        } catch (fetchErr) {
+          json = await fetchViaJsonp(url);
+        }
+
+        if (json && json.status === 'success') {
           incidents = json.data || [];
           saveLocal();
           updateSyncStatus('connected', 'Terhubung G-Sheet');
           renderTable();
         } else {
-          throw new Error(json.message || 'Gagal mengambil data');
+          throw new Error((json && json.message) || 'Respon server tidak valid');
         }
       } catch (err) {
-        console.error(err);
-        updateSyncStatus('error', 'Gagal Sync (Cek URL/Akses)');
+        console.error('Sync Error:', err);
+        updateSyncStatus('error', 'Gagal Sync G-Sheet', err.message);
         const localData = localStorage.getItem(STORAGE_KEY);
-        if (localData) incidents = JSON.parse(localData);
+        incidents = localData ? JSON.parse(localData) : sampleData;
         renderTable();
       } finally {
         icon.classList.remove('fa-spin');
@@ -538,12 +550,14 @@
 
     async function postToGoogleSheet(payload) {
       const url = getGasUrl();
-      if (!url) return;
+      const check = validateGasUrlFormat(url);
+      if (!check.valid) return;
 
       updateSyncStatus('syncing', 'Menyimpan ke Cloud...');
       try {
         const res = await fetch(url, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
@@ -554,9 +568,17 @@
           throw new Error(json.message);
         }
       } catch (err) {
-        console.error(err);
-        updateSyncStatus('error', 'Tersimpan Lokal (Gagal Cloud)');
-        alert('Data tersimpan di browser lokal, namun gagal mengirim ke Google Sheets. Pastikan URL Web App benar & akses diset ke "Anyone".');
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          setTimeout(() => fetchFromGoogleSheet(), 1500);
+        } catch (fallbackErr) {
+          updateSyncStatus('error', 'Gagal Kirim ke Cloud', fallbackErr.message);
+        }
       }
     }
 
@@ -583,13 +605,12 @@
       const fComp = document.getElementById('filterCompliance').value;
 
       const filtered = incidents.filter(item => {
-        const matchText = (item.no_tiket + ' ' + item.nama_incident).toLowerCase().includes(search);
+        const matchText = ((item.no_tiket || '') + ' ' + (item.nama_incident || '')).toLowerCase().includes(search);
         const matchDist = !fDist || item.district === fDist;
         const matchComp = !fComp || item.compliance === fComp;
         return matchText && matchDist && matchComp;
       });
 
-      // Hitung KPI
       const total = filtered.length;
       const complyCount = filtered.filter(i => i.compliance === 'COMPLY').length;
       const notComplyCount = filtered.filter(i => i.compliance === 'NOT COMPLY').length;
@@ -647,7 +668,7 @@
             <td class="py-3 px-4 text-center">
               <div class="flex items-center justify-center gap-1.5">
                 <button onclick="openSlideModal('${item.id}')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-2xs transition">
-                  <i class="fa-solid fa-presentation-screen"></i> Slide
+                  <i class="fa-solid fa-display"></i> Slide
                 </button>
                 ${adminButtons}
               </div>
@@ -930,26 +951,8 @@
     }
 
     // ==========================================
-    // KONFIGURASI URL & ROLE
+    // ROLE SWITCHER
     // ==========================================
-    function openConfigModal() {
-      document.getElementById('gasUrlInput').value = getGasUrl();
-      document.getElementById('configModal').classList.remove('hidden');
-      document.getElementById('configModal').classList.add('flex');
-    }
-
-    function closeConfigModal() {
-      document.getElementById('configModal').classList.add('hidden');
-      document.getElementById('configModal').classList.remove('flex');
-    }
-
-    function saveGasUrl() {
-      const url = document.getElementById('gasUrlInput').value.trim();
-      localStorage.setItem(GAS_URL_KEY, url);
-      closeConfigModal();
-      fetchFromGoogleSheet();
-    }
-
     function changeRole() {
       currentRole = document.getElementById('roleSelector').value;
       const isViewer = currentRole === 'viewer';
