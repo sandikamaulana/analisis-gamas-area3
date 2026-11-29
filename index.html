@@ -45,7 +45,7 @@
 
       <div class="flex flex-wrap items-center gap-2.5">
         <!-- Indikator Status Sinkronisasi Cloud -->
-        <div id="syncBadge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700">
+        <div id="syncBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700">
           <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
           <span id="syncText">Menghubungkan G-Sheet...</span>
         </div>
@@ -56,8 +56,8 @@
           <option value="viewer">Role: Viewer (Read-Only)</option>
         </select>
 
-        <!-- Tombol Refresh / Tarik Data Terbaru -->
-        <button onclick="fetchFromGoogleSheet()" title="Refresh & Sinkronkan Data dari Google Sheets" class="bg-sky-600 hover:bg-sky-500 text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow">
+        <!-- Tombol Refresh Manual -->
+        <button onclick="fetchFromGoogleSheet()" title="Perbarui data terbaru dari Google Sheets" class="bg-sky-600 hover:bg-sky-500 text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow">
           <i id="refreshIcon" class="fa-solid fa-rotate"></i> Refresh Data
         </button>
       </div>
@@ -67,12 +67,12 @@
   <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Banner Alert jika URL belum diisi di kode atau gagal koneksi -->
+    <!-- Banner Peringatan jika URL API belum diisi di kode atau gagal akses -->
     <div id="errorBanner" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl shadow-xs flex items-start gap-3">
       <i class="fa-solid fa-circle-exclamation text-red-600 mt-0.5 text-base"></i>
       <div class="text-xs text-red-800 space-y-1">
-        <p class="font-bold text-sm">Perhatian Koneksi Database Google Sheets</p>
-        <p id="errorDetailText">URL API belum tertanam atau akses Web App belum dibuka untuk "Anyone".</p>
+        <p class="font-bold text-sm">Pemberitahuan Sinkronisasi Google Sheets</p>
+        <p id="errorDetailText">URL API belum ditanamkan di dalam kode HTML.</p>
       </div>
     </div>
 
@@ -387,13 +387,13 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI API GOOGLE APPS SCRIPT (TERTANAM PERMANEN)
-    // Ganti teks di bawah ini dengan URL Web App Anda yang berakhiran /exec
+    // [WAJIB DIISI SEKALI SAJA] TEMPELKAN URL WEB APP (/exec) ANDA DI BAWAH INI:
     // =========================================================================
-    const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbzPYPEqkGvOK8kxq8p5ZPe12nT-tlK7erRur0ADy_39m30nTGcEdGTknExH_3OWxPskAw/exec';
+    const PERMANENT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzPYPEqkGvOK8kxq8p5ZPe12nT-tlK7erRur0ADy_39m30nTGcEdGTknExH_3OWxPskAw/exec';
+    // =========================================================================
 
     const STORAGE_KEY = 'gamas_area3_data_v1';
-    const SLA_LIMIT_MINUTES = 240; // 4 Jam
+    const SLA_LIMIT_MINUTES = 240;
 
     let incidents = [];
     let currentRole = 'admin';
@@ -419,13 +419,18 @@
       }
     ];
 
-    // Otomatis dijalankan begitu halaman dibuka
+    // Otomatis dijalankan saat halaman dibuka
     window.addEventListener('DOMContentLoaded', () => {
+      const localData = localStorage.getItem(STORAGE_KEY);
+      if (localData) {
+        incidents = JSON.parse(localData);
+        renderTable();
+      }
       fetchFromGoogleSheet();
     });
 
     function getGasUrl() {
-      return (EMBEDDED_GAS_URL || '').trim();
+      return (PERMANENT_GAS_URL || '').trim();
     }
 
     function saveLocal() {
@@ -457,23 +462,29 @@
     }
 
     function validateGasUrlFormat(url) {
-      if (!url || url === 'https://script.google.com/macros/s/AKfycbzPYPEqkGvOK8kxq8p5ZPe12nT-tlK7erRur0ADy_39m30nTGcEdGTknExH_3OWxPskAw/exec') {
-        return { valid: false, msg: 'URL API belum ditanam pada variabel EMBEDDED_GAS_URL di dalam kode index.html.' };
+      if (!url || url === 'TEMPEL_URL_WEB_APP_EXEC_ANDA_DISINI') {
+        return {
+          valid: false,
+          msg: 'URL API belum ditanamkan. Silakan edit file index.html pada baris const PERMANENT_GAS_URL dan tempelkan link /exec Anda.'
+        };
       }
       if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-        return { valid: false, msg: 'Format URL tidak valid. Pastikan menggunakan URL Web App Apps Script yang berakhiran /exec.' };
+        return {
+          valid: false,
+          msg: 'Format URL pada PERMANENT_GAS_URL tidak valid. Pastikan diawali https://script.google.com/macros/s/ dan diakhiri /exec.'
+        };
       }
-      return { valid: true };
+      return { valid: true, msg: 'Valid' };
     }
 
-    // Fallback JSONP untuk menembus kebijakan CORS browser saat GET data
+    // Jalur JSONP anti-blokir CORS untuk membaca data dari Google Sheets
     function fetchViaJsonp(url) {
       return new Promise((resolve, reject) => {
         const cbName = 'gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         const script = document.createElement('script');
         const timeout = setTimeout(() => {
           cleanup();
-          reject(new Error('Timeout: Google Apps Script tidak merespons. Pastikan akses Web App diset ke "Anyone / Siapa saja".'));
+          reject(new Error('Timeout: Google Apps Script tidak merespons (pastikan akses Web App diset ke "Anyone / Siapa saja").'));
         }, 12000);
 
         function cleanup() {
@@ -489,7 +500,7 @@
 
         script.onerror = function() {
           cleanup();
-          reject(new Error('Akses ditolak oleh Google Apps Script. Pastikan deployment diset "Who has access: Anyone".'));
+          reject(new Error('Skrip diblokir atau akses Web App belum diset ke "Anyone / Siapa saja".'));
         };
 
         const sep = url.includes('?') ? '&' : '?';
@@ -507,15 +518,17 @@
 
       if (!check.valid) {
         updateSyncStatus('error', 'URL API Belum Ditanam', check.msg);
-        const localData = localStorage.getItem(STORAGE_KEY);
-        incidents = localData ? JSON.parse(localData) : sampleData;
+        if (incidents.length === 0) {
+          incidents = sampleData;
+          saveLocal();
+        }
         renderTable();
         return;
       }
 
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('fa-spin');
-      updateSyncStatus('syncing', 'Menyinkronkan...');
+      updateSyncStatus('syncing', 'Menyinkronkan G-Sheet...');
 
       try {
         let json;
@@ -532,16 +545,21 @@
         if (json && json.status === 'success') {
           incidents = json.data || [];
           saveLocal();
-          updateSyncStatus('connected', 'Terhubung G-Sheet');
+          updateSyncStatus('connected', 'Terhubung G-Sheet (Auto-Sync)');
           renderTable();
         } else {
           throw new Error((json && json.message) || 'Respon server tidak valid');
         }
       } catch (err) {
         console.error('Sync Error:', err);
-        updateSyncStatus('error', 'Gagal Sync G-Sheet', err.message);
-        const localData = localStorage.getItem(STORAGE_KEY);
-        incidents = localData ? JSON.parse(localData) : sampleData;
+        updateSyncStatus(
+          'error',
+          'Gagal Sync G-Sheet',
+          `Detail: ${err.message}. Pastikan deployment Apps Script diatur ke Who has access: "Anyone (Siapa saja)".`
+        );
+        if (incidents.length === 0) {
+          incidents = sampleData;
+        }
         renderTable();
       } finally {
         icon.classList.remove('fa-spin');
@@ -577,7 +595,7 @@
           });
           setTimeout(() => fetchFromGoogleSheet(), 1500);
         } catch (fallbackErr) {
-          updateSyncStatus('error', 'Gagal Kirim ke Cloud', fallbackErr.message);
+          updateSyncStatus('error', 'Tersimpan Lokal (Gagal Cloud)', fallbackErr.message);
         }
       }
     }
@@ -950,9 +968,6 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // ==========================================
-    // ROLE SWITCHER
-    // ==========================================
     function changeRole() {
       currentRole = document.getElementById('roleSelector').value;
       const isViewer = currentRole === 'viewer';
